@@ -1,5 +1,10 @@
 # AAOS Logging for Home Assistant
 
+Source update prepared: **0.5.1**, with optional vehicle-availability explanations
+and a shared measurement guide. It requires library **0.1.1**, which must be published
+before this wrapper is distributed. Nothing has been published by this source change.
+Older exports need no new fields. See [availability and measurement meaning](docs/MEASUREMENT_AVAILABILITY.md).
+
 <img src="custom_components/aaos_drive/brand/icon@2x.png" width="96" height="96" alt="Official AAOS Logging icon">
 
 A read-only Home Assistant integration for **all recorded AAOS Logging vehicle data over time**, imported from the user's Google Drive.

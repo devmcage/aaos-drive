@@ -118,3 +118,8 @@ class FrontendTests(unittest.IsolatedAsyncioTestCase):
         result = self.connection.send_result.call_args.args[1]
         self.assertEqual({field["field"] for field in result["fields"]}, {
             "telemetry.fuelConsumptionLitersPer100Km", "telemetry.fuelDoorOpen", "trip.fuelUsage.movingFuelLiters", "trip.fuelUsage.coveragePercent"})
+        from aaos_logging_drive.availability import MISSING
+        self.assertEqual(result["availability_diagnostics_message"], MISSING)
+        rpm = next(item for item in result["measurement_guide"] if item["key"] == "telemetry.engineRpm")
+        self.assertFalse(rpm["diagnostics_available"])
+        self.assertIn("trip.fuelUsage.engineRunningSeconds", [item["key"] for item in result["measurement_guide"]])

@@ -33,6 +33,22 @@ function card() {
   return target;
 }
 async function run() {
+  const guide = card();
+  const guideControls={guidefield:select(),diagnosticnote:{},guidetext:{}};
+  const originalControl=guide.$;guide.$=key=>guideControls[key]||originalControl(key);
+  guide.info={measurement_guide:[{key:"telemetry.engineRpm",title:"Engine speed (RPM)",unit:"rpm",source:"vehicle",
+    meaning:"Null is unknown; it is not engine-off.",inputs:[],availability:[],affected_measurements:["Observed engine-running time"],
+    diagnostic_message:"Availability and permission diagnostics are not available for this dataset.",notice:"Latest check, not historical proof."}]};
+  guide.loadGuide();
+  assert.equal(guideControls.guidefield.options.length,1);
+  assert.ok(guideControls.guidetext.textContent.includes("Null is unknown"));
+  assert.ok(guideControls.guidetext.textContent.includes("not available for this dataset"));
+  assert.ok(guideControls.guidetext.textContent.includes("Observed engine-running time"));
+  // Source strings are rendered as literal text, never markup or executable HTML.
+  guide.info.measurement_guide[0].meaning="<img src=x onerror=alert(1)>";guide.showGuide();
+  assert.ok(guideControls.guidetext.textContent.includes("<img src=x onerror=alert(1)>"));
+  guide.info={};guide.loadGuide();
+  assert.ok(guideControls.guidetext.textContent.includes("Recorded data remains usable"));
   const target = card();
   const all = target.query();
   assert.equal(all.trip_id, undefined); // All-trip queries must work before selecting a trip.

@@ -91,6 +91,12 @@ async def fields(hass, connection, msg):
             external = statistic_id(target.entry.entry_id, field["field"]) if field["statistic_unit"] and not field["timestamp_value"] and not field["categorical"] else None
             field["statistic_id"] = native.get(field["field"]) or external
             field["external_statistic_id"] = external
+        from aaos_logging_drive.availability import measurement_guide, MISSING, catalog_diagnostics
+        catalog = getattr(target.data, "catalog", {}) if target.data else {}
+        result["measurement_guide"] = await hass.async_add_executor_job(measurement_guide, catalog)
+        result["availability_diagnostics_message"] = (
+            "Latest synchronized vehicle check; not historical trip diagnostics."
+            if catalog_diagnostics(catalog) else MISSING)
         result.update(sync_status(target))
     connection.send_result(msg["id"], result)
 

@@ -275,7 +275,10 @@ class Snapshot:
         values.update({f"trip.{k}": value for k, value in flatten(summary).items()})
         values.update({f"weather.{k}": weather.get(k) for k in set(WEATHER_FIELDS) | weather.keys()})
         values.update({f"route.{k}": self.route.get(k) for k in {"recordedAt", "latitude", "longitude"} | self.route.keys()})
-        values.update({f"vehicle.{k}": v for k, v in flatten(self.catalog.get("vehicle", {})).items()})
+        # Diagnostic metadata is not a new measurement/entity or a statistic. Keep it out of
+        # generic flattening while preserving the unmodified catalog for API clients.
+        vehicle = {k: v for k, v in self.catalog.get("vehicle", {}).items() if k != "availabilityDiagnostics"}
+        values.update({f"vehicle.{k}": v for k, v in flatten(vehicle).items()})
         months = self.catalog.get("months", [])
         for month in months:
             for key, value in month.items():

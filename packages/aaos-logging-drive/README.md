@@ -4,6 +4,16 @@
 Logging exports in Google Drive. The import name is `aaos_logging_drive`.
 Python 3.11 or newer is required. Home Assistant is **not** a dependency.
 
+Source version 0.1.1 adds the bundled measurement guide and optional vehicle-level
+availability diagnostics. Nothing new is required in older exports. For example,
+`describe_measurement("telemetry.engineRpm", snapshot.catalog)` returns the meaning,
+units, input/fallback evidence, downstream effects and latest available signal
+observations. Without diagnostics, its `diagnostic_message` explicitly says they
+are unavailable; recorded values remain usable. This API never changes calculations
+or infers why a particular historical value is null. Publish 0.1.1 before distributing
+the Home Assistant 0.5.1 wrapper that pins it; the PyPI installation example below
+describes the previous published version.
+
 Install version **0.1.0** from PyPI:
 
 ```sh

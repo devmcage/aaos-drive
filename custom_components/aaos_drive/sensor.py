@@ -19,6 +19,8 @@ def remove_legacy_entities(hass, entry):
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
         if entity.platform == "aaos_drive" and entity.domain == "sensor" and entity.unique_id.startswith(prefix):
             key = entity.unique_id[len(prefix):]
+            if key == "dataset.availabilityDiagnostics":
+                continue
             if key.startswith(("month.", "trip.", "vehicle.", "dataset.")) or key in {f"telemetry.{field}" for field in BINARY_FIELDS} or not car_sensor(key) and key.startswith(("telemetry.", "weather.", "route.")):
                 registry.async_remove(entity.entity_id)
 
@@ -26,6 +28,9 @@ def remove_legacy_entities(hass, entry):
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = entry.runtime_data
+    from aaos_logging_drive.availability import definitions
+    await hass.async_add_executor_job(definitions)
+    async_add_entities([DataAvailabilitySensor(coordinator)])
     remove_legacy_entities(hass, entry)
     known = set()
 
@@ -91,3 +96,25 @@ class AAOSSensor(AAOSEntity, SensorEntity):
         if self.field.endswith("State") or self.field in {"currentGear", "gearSelection", "turnSignalState", "engineOilLevel", "regenerativeBrakingLevel", "evStoppingMode"} or self.field.startswith("seatOccupancy"):
             attrs["value_encoding"] = "raw AAOS vehicle property enum; no inferred translation"
         return attrs
+
+
+class DataAvailabilitySensor(AAOSEntity, SensorEntity):
+    """Always discoverable, including on older exports and vehicles with no usable sensors."""
+    _attr_entity_category = "diagnostic"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "dataset.availabilityDiagnostics", "Data availability diagnostics")
+
+    @property
+    def native_value(self):
+        from aaos_logging_drive.availability import catalog_diagnostics
+        return "Provided" if catalog_diagnostics(self.coordinator.data.catalog) else "Not provided"
+
+    @property
+    def extra_state_attributes(self):
+        from aaos_logging_drive.availability import catalog_diagnostics, MISSING, NOTICE
+        snapshot = catalog_diagnostics(self.coordinator.data.catalog)
+        return {"description": NOTICE if snapshot else MISSING,
+                "observed_at": snapshot["observed_at"] if snapshot else None,
+                "observed_signal_count": len(snapshot["signals"]) if snapshot else 0,
+                "measurement_guide": "/aaos-history", "data_source": "Latest synchronized vehicle check, not live vehicle state"}

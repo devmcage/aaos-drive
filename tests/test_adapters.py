@@ -56,12 +56,13 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         self.entry.runtime_data = self.coordinator
         added = []
         with patch("custom_components.aaos_drive.sensor.remove_legacy_entities"):
-            await setup_sensors(SimpleNamespace(), self.entry, added.extend)
+            await setup_sensors(SimpleNamespace(async_add_executor_job=asyncio.to_thread), self.entry, added.extend)
         keys = {entity.key for entity in added}
         self.assertIn("telemetry.speedKph", keys)
         self.assertIn("weather.temperatureC", keys)
         self.assertIn("route.latitude", keys)
-        self.assertFalse(any(key.startswith(("month.", "trip.", "vehicle.", "dataset.")) for key in keys))
+        self.assertEqual({key for key in keys if key.startswith("dataset.")}, {"dataset.availabilityDiagnostics"})
+        self.assertFalse(any(key.startswith(("month.", "trip.", "vehicle.")) for key in keys))
         self.assertNotIn("telemetry.recordedAt", keys)
         self.assertNotIn("telemetry.powerSource", keys)
         self.assertNotIn("telemetry.powerSignalDirection", keys)
@@ -87,6 +88,7 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
                        ("aaos_drive", "sensor", prefix+"vehicle.identity.make", "sensor.make"),
                        ("aaos_drive", "sensor", prefix+"trip.distanceKm", "sensor.trip"),
                        ("aaos_drive", "sensor", prefix+"dataset.totalTripCount", "sensor.dataset"),
+                       ("aaos_drive", "sensor", prefix+"dataset.availabilityDiagnostics", "sensor.availability"),
                        ("aaos_drive", "sensor", prefix+"telemetry.recordedAt", "sensor.time"),
                        ("aaos_drive", "sensor", prefix+"telemetry.fuelDoorOpen", "sensor.old_fuel_door"),
                        ("aaos_drive", "sensor", prefix+"telemetry.fuelLevelLow", "sensor.old_fuel_warning"),

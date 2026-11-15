@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aaos-logging-drive"
-version = "0.1.0"
+version = "0.1.1"
 description = "Read-only AAOS Logging Google Drive synchronization and recorded vehicle data processing"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -26,4 +26,4 @@ classifiers = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-aaos_logging_drive = ["py.typed"]
+aaos_logging_drive = ["py.typed", "measurement-definitions-v1.json"]

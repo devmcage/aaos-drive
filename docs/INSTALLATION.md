@@ -1,5 +1,9 @@
 # AAOS Logging Drive — installation for Home Assistant
 
+For the prepared **0.5.1** update, the publisher must first release library **0.1.1**.
+The installation steps below remain applicable; older recording exports are supported
+without diagnostics. See [Data availability & meaning](MEASUREMENT_AVAILABILITY.md).
+
 AAOS Logging Drive imports your car's completed, synced trips from Google Drive into Home Assistant. It creates a car device with measured sensors, retains every exported sample, and supplies a trip dashboard and historical numeric statistics.
 
 The integration uses a Home Assistant wrapper and the published `aaos-logging-drive==0.1.0` PyPI library. Home Assistant installs the library automatically when the integration loads. Install or update the wrapper through HACS or the release ZIP; you do not need to install the Python library yourself.

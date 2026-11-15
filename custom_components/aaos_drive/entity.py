@@ -96,6 +96,14 @@ class AAOSEntity(CoordinatorEntity):
             "trip_id": (snapshot.trip or {}).get("tripId") if group in {"trip", "telemetry", "weather", "route"} else None,
             "data_source": "AAOS Logging Google Drive snapshot",
         }
+        from aaos_logging_drive.availability import describe_measurement
+        guide = describe_measurement(self.key, snapshot.catalog)
+        attrs.update(measurement_description=guide["meaning"], measurement_source=guide["source"],
+                     measurement_units=guide["unit"], input_evidence=guide["inputs"],
+                     diagnostics_available=guide["diagnostics_available"],
+                     diagnostic_observed_at=guide["diagnostic_observed_at"],
+                     availability_message=guide["diagnostic_message"], availability_notice=guide["notice"],
+                     signal_availability=guide["availability"], affected_measurements=guide["affected_measurements"])
         specifications = snapshot.catalog.get("vehicle", {}).get("specifications", {})
         context = snapshot.telemetry if group == "telemetry" else {}
         attrs["vehicle_type"] = context.get("vehicleType", (snapshot.trip or {}).get("vehicleType", specifications.get("vehicleType")))

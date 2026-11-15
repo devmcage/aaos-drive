@@ -251,7 +251,8 @@ class HistoryStore:
             sha = "snapshot:" + manifest["datasetId"] + ":" + manifest["generationId"]
             if not db.execute("SELECT 1 FROM snapshots WHERE sha=?", (sha,)).fetchone():
                 at = manifest["generatedAt"]
-                self.record(db, sha, None, "vehicle", 0, at, snapshot.catalog.get("vehicle", {}))
+                self.record(db, sha, None, "vehicle", 0, at,
+                            {k: v for k, v in snapshot.catalog.get("vehicle", {}).items() if k != "availabilityDiagnostics"})
                 self.record(db, sha, None, "dataset", 0, at, {k: v for k, v in manifest.items() if k != "artifacts"})
                 for position, month in enumerate(snapshot.catalog.get("months", [])):
                     self.record(db, sha, None, "month", position, at,

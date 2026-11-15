@@ -38,7 +38,11 @@ class AAOSHistory extends HTMLElement {
       <label class="field">Find a sensor or measurement<input id="search" type="search" placeholder="Speed, battery, brakes, weather…"><select id="field"></select></label>
       <label>From<input id="from" type="datetime-local"></label><label>Through<input id="through" type="datetime-local"></label>
       <button id="show">Show history</button><button id="reload">Refresh Drive data</button></div>
-      <p id="coverage"></p><p id="syncinfo"></p><p id="sourceinfo"><a id="drivefolder" target="_blank" rel="noopener noreferrer" hidden>Open the configured Drive folder</a><span id="sourcecount"></span></p><p id="tripinfo"></p><div id="message" class="message" role="status" aria-live="polite"></div>
+      <p id="coverage"></p><p id="syncinfo"></p><p id="sourceinfo"><a id="drivefolder" target="_blank" rel="noopener noreferrer" hidden>Open the configured Drive folder</a><span id="sourcecount"></span></p><p id="tripinfo"></p>
+      <details><summary>Data availability &amp; meaning</summary><p id="diagnosticnote"></p>
+      <label>Explore all measurements, including missing signals<select id="guidefield"></select></label>
+      <pre id="guidetext" style="white-space:pre-wrap;font:inherit;line-height:1.5"></pre></details>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
       <div class="chart"><strong id="title"></strong><svg viewBox="0 0 1000 310" role="img" aria-label="Recorded measurements over time"></svg><p id="chartnote"></p></div>
       <div id="graphs"></div>
       <div class="table"><table><thead><tr><th>Recorded time</th><th>Value</th><th>Trip</th><th>Sample</th></tr></thead><tbody></tbody></table></div>
@@ -49,12 +53,43 @@ class AAOSHistory extends HTMLElement {
     this.$("trip").onchange=()=>this.chooseTrip();
     this.$("older").onclick=()=>this.loadTrips(true).catch(e=>this.status(e.message));
     this.$("show").onclick=async()=>{try{await this.loadTrips();await this.loadPoints();}catch(e){this.status(e.message||"Could not load this selection.");}};
-    this.$("field").onchange=()=>this.loadPoints();
+    this.$("field").onchange=()=>{this.selectGuide(this.$("field").value);this.loadPoints();};
+    this.$("guidefield").onchange=()=>this.showGuide();
     this.$("reload").onclick=()=>this.refreshDrive();
     this.$("more").onclick=()=>this.loadPoints(true);
     this.$("csv").onclick=()=>this.exportCSV();
   }
   $(id){return this.shadowRoot.getElementById(id);}
+  loadGuide(){
+    const select=this.$("guidefield");if(!select)return;
+    const selected=select.value;select.replaceChildren();
+    for(const item of [...(this.info.measurement_guide||[])].sort((a,b)=>a.title.localeCompare(b.title))){
+      const option=document.createElement("option");option.value=item.key;option.textContent=item.title;select.append(option);
+    }
+    this.$("diagnosticnote").textContent=this.info.availability_diagnostics_message||"Availability and permission diagnostics are not available for this dataset.";
+    this.selectGuide(selected||this.$("field").value);this.showGuide();
+  }
+  selectGuide(key){
+    const select=this.$("guidefield");if(!select)return;
+    if((this.info?.measurement_guide||[]).some(item=>item.key===key))select.value=key;
+    this.showGuide();
+  }
+  showGuide(){
+    const select=this.$("guidefield"),text=this.$("guidetext");if(!select||!text)return;
+    const item=(this.info?.measurement_guide||[]).find(row=>row.key===select.value);
+    if(!item){text.textContent="Measurement guide not provided by this integration version. Recorded data remains usable.";return;}
+    const date=value=>value?new Date(value).toLocaleString():"Not recorded";
+    const lines=["WHAT IT MEANS",item.meaning,"","SOURCE AND UNITS",`${item.source} · ${item.unit}`];
+    if(item.inputs.length)lines.push("","INPUTS AND POSSIBLE FALLBACKS",...item.inputs.map(key=>(this.info.measurement_guide.find(row=>row.key===key)?.title)||key));
+    lines.push("","LATEST VEHICLE CHECK",item.diagnostic_message);
+    if(item.diagnostic_observed_at)lines.push(`Snapshot: ${date(item.diagnostic_observed_at)}`);
+    for(const signal of item.availability)lines.push("",`${signal.key}: ${signal.explanation}`,
+      ...(signal.permission?[`Permission checked: ${signal.permission} · ${signal.permission_explanation||signal.permission_status}`]:[]),
+      ...(signal.observed_at?[`Observed: ${date(signal.observed_at)}`]:[]));
+    if(item.affected_measurements.length)lines.push("","DOWNSTREAM IMPACT",`Missing usable inputs can limit: ${item.affected_measurements.join(", ")}. Calculation rules are unchanged.`);
+    lines.push("","INTERPRETATION",item.notice,"For a hybrid, battery energy is not total fuel-plus-electricity consumption.");
+    text.textContent=lines.join("\n");
+  }
   status(text){this.$("message").textContent=text;}
   async initialize(){this.initialized=true;await this.loadVehicles();if(this.isConnected)this.startPolling();}
   startPolling(){if(!this.pollTimer)this.pollTimer=setInterval(()=>this.checkForUpdates(),60000);}
@@ -117,6 +152,7 @@ class AAOSHistory extends HTMLElement {
       if(serial!==this.request)return;
       this.info=info;
       this.currentEntry=entry;this.syncInfo(info);
+      this.loadGuide();
       this.$("coverage").textContent=`${info.trip_count} trips · ${info.record_count.toLocaleString()} sample records · ${info.start===null?"No recorded history":new Date(info.start).toLocaleString()+" — "+new Date(info.end).toLocaleString()}`;
       this.$("from").value=info.start===null?"":localInput(info.start);
       // Include the final minute in the default date selection.

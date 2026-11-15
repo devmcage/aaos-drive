@@ -1,5 +1,10 @@
 # Standalone library and Home Assistant wrapper
 
+The working source prepares library **0.1.1** and wrapper **0.5.1** for optional
+vehicle diagnostics and the measurement guide. The 0.1.0/0.5.0 references below
+describe the previous published release. Publish 0.1.1 before distributing the new
+wrapper; local builds do not publish. See [the new API and compatibility contract](MEASUREMENT_AVAILABILITY.md).
+
 This repository contains two distributions:
 
 | Distribution | Location | Responsibility |
