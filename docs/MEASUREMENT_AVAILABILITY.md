@@ -1,8 +1,8 @@
 # Data availability and measurement meaning
 
-Prepared source versions: integration 0.5.1 and standalone library 0.1.1. The library
-must be published before distributing the wrapper that pins it. Local build commands
-do not publish either package.
+Integration **0.5.1** uses standalone library **0.1.1** for optional vehicle
+diagnostics, the measurement guide and recorded-value coverage. Home Assistant
+installs the pinned library automatically.
 
 ## Where to look
 

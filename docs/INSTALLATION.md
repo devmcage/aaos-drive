@@ -1,14 +1,14 @@
 # AAOS Logging Drive — installation for Home Assistant
 
-For the prepared **0.5.1** update, the publisher must first release library **0.1.1**.
-The installation steps below remain applicable; older recording exports are supported
-without diagnostics. See [Data availability & meaning](MEASUREMENT_AVAILABILITY.md).
+Version **0.5.1** uses library **0.1.1** for availability diagnostics and dashboard
+filters. Older recording exports remain supported without diagnostics.
+See [Data availability & meaning](MEASUREMENT_AVAILABILITY.md).
 
 AAOS Logging Drive imports your car's completed, synced trips from Google Drive into Home Assistant. It creates a car device with measured sensors, retains every exported sample, and supplies a trip dashboard and historical numeric statistics.
 
-The integration uses a Home Assistant wrapper and the published `aaos-logging-drive==0.1.0` PyPI library. Home Assistant installs the library automatically when the integration loads. Install or update the wrapper through HACS or the release ZIP; you do not need to install the Python library yourself.
+The integration uses a Home Assistant wrapper and the published `aaos-logging-drive==0.1.1` PyPI library. Home Assistant installs the library automatically when the integration loads. Install or update the wrapper through HACS or the release ZIP; you do not need to install the Python library yourself.
 
-This guide covers integration **0.5.0**, Home Assistant **2026.9 or later**, AAOS Logging Drive sync **V3**, day-file format **1** and trip schema **17**. Its section order follows the [Home Assistant Google Drive guide](https://www.home-assistant.io/integrations/google_drive/). The setup steps below apply to **AAOS Logging Drive**, the custom integration supplied in this package.
+This guide covers integration **0.5.1**, Home Assistant **2026.9 or later**, AAOS Logging Drive sync **V3**, day-file format **1** and trip schema **17**. Its section order follows the [Home Assistant Google Drive guide](https://www.home-assistant.io/integrations/google_drive/). The setup steps below apply to **AAOS Logging Drive**, the custom integration supplied in this package.
 
 Each household uses its own Google account and OAuth credentials. The package includes no registered client ID or secret. You do not need to operate a separate website or authorization service.
 
@@ -131,7 +131,7 @@ HACS manages the files in `custom_components/aaos_drive`, including the built-in
 ### Install the custom integration files
 
 1. Make a Home Assistant backup before replacing an existing installation.
-2. Extract `aaos-drive-0.5.0.zip` on your computer.
+2. Extract `aaos-drive-0.5.1.zip` on your computer.
 3. Open Home Assistant's configuration directory using your normal file-access method. Home Assistant OS normally exposes it as `/config`. For a Container installation, use the host folder mounted at `/config`.
 4. Create `custom_components` inside that configuration directory if it does not exist.
 5. Copy the **whole** `aaos_drive` folder from the ZIP's `custom_components` directory into it. The result must include:
@@ -236,7 +236,7 @@ Month-specific summaries, trip-summary entities and static specification entitie
 
 The table displays up to the last 500 loaded primary-field records. That display limit does not remove samples from storage or the full export.
 
-In the prepared 0.5.1 update, **Recorded values** defaults to **With recorded values**,
+In 0.5.1, **Recorded values** defaults to **With recorded values**,
 hiding metrics that have never had a non-null reading in the full imported history.
 Use **All metrics (include null-only)** or **Only null / no readings** to inspect
 missing measurements. **Vehicle availability** separately filters the latest
@@ -247,7 +247,7 @@ also filter the measurement guide. See [availability filter details](MEASUREMENT
 
 The sidebar works immediately after installation. For a dashboard card:
 
-1. For the prepared 0.5.1 update, add `/aaos_drive/history.js?v=0.5.1` as a dashboard resource of type **JavaScript module**. In the dashboard resources screen, use **Add resource**; enable Advanced mode in your profile if the resource settings are not visible.
+1. Add `/aaos_drive/history.js?v=0.5.1` as a dashboard resource of type **JavaScript module**. In the dashboard resources screen, use **Add resource**; enable Advanced mode in your profile if the resource settings are not visible.
 2. Edit your dashboard, add a **Manual** card, and paste:
 
    ```yaml
@@ -344,18 +344,18 @@ When reporting a problem, include the integration/Home Assistant versions, the a
 - [Google Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth): what read-only access permits.
 - [Google personal-use verification exception](https://support.google.com/cloud/answer/13464323?hl=en): personal OAuth app rules.
 
-Google and Home Assistant can change console labels and screens. Use the linked official instructions if a label differs. Integration-specific steps and defaults in this guide match version 0.5.0.
+Google and Home Assistant can change console labels and screens. Use the linked official instructions if a label differs. Integration-specific steps and defaults in this guide match version 0.5.1.
 
-### Upgrade to the PyPI library and wrapper in 0.5.0
+### Upgrade to the PyPI library and wrapper in 0.5.1
 
 Update **AAOS Logging Drive** in HACS, then restart Home Assistant. It downloads
-the pinned `aaos-logging-drive==0.1.0` dependency from PyPI automatically. For a
+the pinned `aaos-logging-drive==0.1.1` dependency from PyPI automatically. For a
 manual upgrade, replace the complete `/config/custom_components/aaos_drive`
 folder with the new release's folder, so obsolete integration code is removed.
 Keep your Home Assistant configuration and `.storage` files. Existing OAuth
 credentials, vehicle configuration, entity IDs and imported history are retained;
 you do not need to remove the device or import the Drive dataset again.
-Update manually configured dashboard resources to `?v=0.5.0` and refresh the browser.
+Update manually configured dashboard resources to `?v=0.5.1` and refresh the browser.
 
 
 ### Battery reliability upgrade in 0.4.7
@@ -363,7 +363,7 @@ Update manually configured dashboard resources to `?v=0.5.0` and refresh the bro
 Restart Home Assistant after installing. The first startup reviews existing
 cached recordings locally and repairs eligible energy summaries and statistics;
 there is no need to clear data or download the recordings again. Future polls
-reuse the database. Refresh any dashboard resource URL to `?v=0.5.0`.
+reuse the database. Refresh any dashboard resource URL to `?v=0.5.1`.
 Estimated power is labelled and smoothed; unavailable energy is not zero.
 See [battery energy reliability](BATTERY_ENERGY.md) for details.
 

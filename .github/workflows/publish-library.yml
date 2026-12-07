@@ -7,7 +7,7 @@ on:
         description: Exact library version to publish from main
         required: true
         type: string
-        default: "0.1.0"
+        default: "0.1.1"
 
 permissions:
   contents: read

@@ -1,16 +1,16 @@
 # Standalone library and Home Assistant wrapper
 
-The working source prepares library **0.1.1** and wrapper **0.5.1** for optional
-vehicle diagnostics and the measurement guide. The 0.1.0/0.5.0 references below
-describe the previous published release. Publish 0.1.1 before distributing the new
-wrapper; local builds do not publish. See [the new API and compatibility contract](MEASUREMENT_AVAILABILITY.md).
+Library **0.1.1** and wrapper **0.5.1** add optional vehicle diagnostics, a shared
+measurement guide and recorded-value coverage for dashboard filters. See
+[the API and compatibility contract](MEASUREMENT_AVAILABILITY.md). Local builds
+do not publish either package.
 
 This repository contains two distributions:
 
 | Distribution | Location | Responsibility |
 | --- | --- | --- |
-| `aaos-logging-drive` 0.1.0 | `packages/aaos-logging-drive` | Google Drive reads, complete-generation validation, import/retry logic, local history, vehicle measurements, battery/fuel processing and data queries. |
-| `aaos_drive` 0.5.0 | `custom_components/aaos_drive` | HA OAuth linking, scheduling, config storage, devices/entities, visibility, Recorder statistics, actions, WebSocket API and dashboard. |
+| `aaos-logging-drive` 0.1.1 | `packages/aaos-logging-drive` | Google Drive reads, complete-generation validation, import/retry logic, local history, vehicle measurements, battery/fuel processing and data queries. |
+| `aaos_drive` 0.5.1 | `custom_components/aaos_drive` | HA OAuth linking, scheduling, config storage, devices/entities, visibility, Recorder statistics, actions, WebSocket API and dashboard. |
 
 The library is an independently installable Python project with its own
 `pyproject.toml`, license, README, public API and standalone tests. Its wheel and
@@ -19,14 +19,14 @@ The wrapper imports the installed library; it does not bundle a fallback copy.
 Both distributions live in this repository and are versioned/released separately.
 This is the only supported Home Assistant integration architecture.
 
-The integration manifest pins the published `aaos-logging-drive==0.1.0` package.
+The integration manifest pins the published `aaos-logging-drive==0.1.1` package.
 Home Assistant installs it automatically when the wrapper loads. HACS manages
 the wrapper's files and updates; users do not need to run pip commands themselves.
 No PyPI upload or account configuration is performed by local build commands.
 
 ## Standalone use
 
-See the [library README on PyPI](https://pypi.org/project/aaos-logging-drive/0.1.0/) for a complete
+See the [library README on PyPI](https://pypi.org/project/aaos-logging-drive/0.1.1/) for a complete
 asynchronous example and the public API. The host application supplies an
 `aiohttp.ClientSession`, an async OAuth token provider and the selected car folder.
 `AAOSDriveClient.from_google_drive(..., history_path=...)` handles complete imports
@@ -45,7 +45,7 @@ python -m pip install build twine
 python -m build packages/aaos-logging-drive --outdir dist
 python -m twine check dist/*
 python tools/check_packages.py
-python -m pip install dist/aaos_logging_drive-0.1.0-py3-none-any.whl
+python -m pip install dist/aaos_logging_drive-0.1.1-py3-none-any.whl
 python -m unittest discover -s packages/aaos-logging-drive/tests -v
 python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -t . -q
@@ -55,9 +55,9 @@ python tools/build_release.py
 
 Artifacts are produced independently:
 
-- `dist/aaos_logging_drive-0.1.0-py3-none-any.whl` — standalone wheel.
-- `dist/aaos_logging_drive-0.1.0.tar.gz` — standalone source project, including its tests.
-- `release/aaos-drive-0.5.0.zip` — Home Assistant wrapper and user documentation.
+- `dist/aaos_logging_drive-0.1.1-py3-none-any.whl` — standalone wheel.
+- `dist/aaos_logging_drive-0.1.1.tar.gz` — standalone source project, including its tests.
+- `release/aaos-drive-0.5.1.zip` — Home Assistant wrapper and user documentation.
 
 The package checker rejects HA imports in the library, a mismatched dependency
 pin, library builds differing from source, and unintended files in the archives.
@@ -78,7 +78,7 @@ Copy/symlink the wrapper into that development installation's `custom_components
 This follows Home Assistant's [unpublished-library development workflow](https://contributors.home-assistant.io/core/integrations/manifest/#requirements).
 For future releases, publish any new pinned library version to PyPI before
 releasing the corresponding wrapper; otherwise normal HA setup cannot resolve
-the dependency. Released wrapper 0.5.0 uses the published library version 0.1.0.
+the dependency. Released wrapper 0.5.1 uses the published library version 0.1.1.
 
 ## Release order
 

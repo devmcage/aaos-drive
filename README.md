@@ -1,11 +1,10 @@
 # AAOS Logging for Home Assistant
 
-Source update prepared: **0.5.1**, with optional vehicle-availability explanations
-and a shared measurement guide. It requires library **0.1.1**, which must be published
-before this wrapper is distributed. Nothing has been published by this source change.
-Older exports need no new fields. See [availability and measurement meaning](docs/MEASUREMENT_AVAILABILITY.md).
+Version **0.5.1** adds vehicle-availability explanations, a shared measurement guide
+and dashboard availability filters. It uses library **0.1.1**. Older exports need
+no new fields. See [availability and measurement meaning](docs/MEASUREMENT_AVAILABILITY.md).
 
-The prepared dashboard update hides null-only metrics by default. **Recorded values**
+The dashboard hides null-only metrics by default. **Recorded values**
 can show all or only empty metrics; **Vehicle availability** filters the latest
 catalog's signal statuses. Both filters apply to the measurement picker, guide and
 dashboard card. Zero, false and valid older readings remain visible.
@@ -17,11 +16,11 @@ A read-only Home Assistant integration for **all recorded AAOS Logging vehicle d
 Use it in combination with the  Android Automotive OS app called "AAOS Logging" found at: https://play.google.com/store/apps/details?id=com.aaoslogging
 More details can be found at: https://mcagesoft.nl
 
-The supported integration uses the **PyPI library and Home Assistant wrapper** architecture. Home Assistant automatically installs the published [`aaos-logging-drive` 0.1.0 library](https://pypi.org/project/aaos-logging-drive/0.1.0/) when loading wrapper **0.5.0**. Install and update the wrapper through HACS or the release ZIP; no separate Python installation steps are needed. See [architecture and development](docs/PYTHON_LIBRARY.md) or the [standalone library API](https://pypi.org/project/aaos-logging-drive/0.1.0/).
+The supported integration uses the **PyPI library and Home Assistant wrapper** architecture. Home Assistant automatically installs the published [`aaos-logging-drive` 0.1.1 library](https://pypi.org/project/aaos-logging-drive/0.1.1/) when loading wrapper **0.5.1**. Install and update the wrapper through HACS or the release ZIP; no separate Python installation steps are needed. See [architecture and development](docs/PYTHON_LIBRARY.md) or the [standalone library API](https://pypi.org/project/aaos-logging-drive/0.1.1/).
 
 User documentation: [Detailed installation guide](docs/INSTALLATION.md) and [Complete attribute and data reference](docs/ATTRIBUTES.md).
 
-Version **0.5.0** supports Drive sync **V3**, TripLog day format **1**, trip schema **17**, and Home Assistant **2026.9 or later**. Fuel/hybrid readings require an export containing the optional powertrain extension; existing electric exports remain supported. The integration and trip dashboard use the [official AAOS Logging artwork](icon/README.md).
+Version **0.5.1** supports Drive sync **V3**, TripLog day format **1**, trip schema **17**, and Home Assistant **2026.9 or later**. Fuel/hybrid readings require an export containing the optional powertrain extension; existing electric exports remain supported. The integration and trip dashboard use the [official AAOS Logging artwork](icon/README.md).
 
 Version 0.4.8 adds current and nominal usable battery capacities and estimated capacity retention, calculated from paired capacities in the same recorded sample. It is not verified battery state of health; missing capacities stay unavailable and values above 100% are preserved. See [estimated battery capacity retention](docs/BATTERY_CAPACITY_RETENTION.md).
 
@@ -79,7 +78,7 @@ HACS installs and updates the integration files. Each user still configures thei
 
 ### Manual installation
 
-1. Download `aaos-drive-0.5.0.zip` from the [GitHub release](https://github.com/devmcage/aaos-drive/releases/latest) and unzip it.
+1. Download `aaos-drive-0.5.1.zip` from the [GitHub release](https://github.com/devmcage/aaos-drive/releases/latest) and unzip it.
 2. Copy the **whole `custom_components/aaos_drive` folder** into `/config/custom_components/aaos_drive`. When upgrading manually, replace the old integration folder completely to remove obsolete code files. Keep your Home Assistant configuration and `.storage` data.
 3. Restart Home Assistant.
 4. Complete a Google Drive sync in AAOS Logging. In Drive, copy the URL of `AAOSLogging/<car-name>_<vehicle-id>`, the vehicle folder containing `Sync` and `Backup`.
@@ -87,7 +86,7 @@ HACS installs and updates the integration files. Each user still configures thei
 6. Allow the first full history import to finish. Large datasets need more time and local disk space.
 7. Open **AAOS history** in the sidebar. Each vehicle dataset can be configured separately.
 
-Existing installations keep their configuration, imported history and measured-sensor unique IDs. Home Assistant needs access to PyPI on first startup to install the pinned library dependency. Restarting after upgrading automatically removes the integration's obsolete month/trip/dataset/specification sensor entries from the entity registry. Dashboards referencing those removed summaries need updating. Sensor names use **Telemetry**, **Route** and **Weather**; custom names on retained entities are preserved. For the prepared 0.5.1 update, use dashboard resource URL `/aaos_drive/history.js?v=0.5.1` and refresh the browser.
+Existing installations keep their configuration, imported history and measured-sensor unique IDs. Home Assistant needs access to PyPI on first startup to install the pinned library dependency. Restarting after upgrading automatically removes the integration's obsolete month/trip/dataset/specification sensor entries from the entity registry. Dashboards referencing those removed summaries need updating. Sensor names use **Telemetry**, **Route** and **Weather**; custom names on retained entities are preserved. Use dashboard resource URL `/aaos_drive/history.js?v=0.5.1` and refresh the browser.
 
 Upgrading to 0.4.1 applies the empty-sensor visibility default once to existing AAOS measurement entities, using all locally imported history even when Drive has not changed. Existing user-hidden entities are left hidden. Later manual show/hide choices are preserved across refreshes and restarts. Buttons, diagnostic entities and the position tracker are unaffected.
 
@@ -174,7 +173,7 @@ Portable tests cover the source-format parser, read-only transport, full history
 
 ```powershell
 python -m pip install -r requirements-test.txt
-python -m pip install aaos-logging-drive==0.1.0
+python -m pip install aaos-logging-drive==0.1.1
 python -m unittest discover -s tests -t . -q
 python -m compileall -q custom_components
 node --check custom_components/aaos_drive/www/history.js
