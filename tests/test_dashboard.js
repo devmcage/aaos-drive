@@ -24,6 +24,7 @@ function card() {
     vehicle: select("car"), field: select("telemetry.speedKph"), trip: select(),
     from: {value: "2026-10-04T13:14"}, through: {value: "2026-10-04T13:23"},
     more: {}, csv: {}, reload:{}, coverage:{}, syncinfo:{}, drivefolder:{}, sourcecount:{}, search:{value:""}, older:{}, tripinfo:{},
+    values:select("recorded"), availability:select("all"), fieldcoverage:{},
   };
   target.$ = key => controls[key];
   target.status = text => target.message=text;
@@ -49,6 +50,60 @@ async function run() {
   assert.ok(guideControls.guidetext.textContent.includes("<img src=x onerror=alert(1)>"));
   guide.info={};guide.loadGuide();
   assert.ok(guideControls.guidetext.textContent.includes("Recorded data remains usable"));
+
+  const filtered=card();
+  const details={guidefield:select(),diagnosticnote:{},guidetext:{}};
+  const control=filtered.$;filtered.$=key=>details[key]||control(key);
+  filtered.info={fields:[
+    {field:"telemetry.speedKph",name:"Speed",has_recorded_values:true},
+    {field:"telemetry.engineRpm",name:"Engine RPM",has_recorded_values:true},
+    {field:"telemetry.brakeFluidLevelLow",name:"Brake fluid",has_recorded_values:true},
+    {field:"telemetry.acceleratorPercent",name:"Accelerator",has_recorded_values:false},
+    {field:"telemetry.gearSelection",name:"Gear",has_recorded_values:true},
+    {field:"telemetry.fuelLevelLiters",name:"Fuel",has_recorded_values:false}],
+    measurement_guide:[]};
+  filtered.info.recorded_fields=filtered.info.fields.filter(f=>f.has_recorded_values).map(f=>f.field);
+  const statuses=[["AVAILABLE"],["TEMPORARILY_UNAVAILABLE"],["NOT_CHECKED"],["PERMISSION_NOT_GRANTED"],["AVAILABLE","NOT_CHECKED"],["NO_OBSERVATION"]];
+  filtered.info.measurement_guide=[...filtered.info.fields,{field:"telemetry.powerKw",name:"Power"}].map((f,i)=>({
+    key:f.field,title:f.name,meaning:"Recorded measurement",source:"vehicle",unit:"",inputs:[],affected_measurements:[],notice:"Latest check only",
+    availability:(statuses[i]||[]).map(status=>({status,explanation:status})),diagnostic_message:"Latest check"}));
+  const visible=()=>filtered.$("field").options.map(option=>option.value);
+  filtered.filterFields("telemetry.acceleratorPercent");
+  assert.deepEqual(visible(),["telemetry.speedKph","telemetry.engineRpm","telemetry.brakeFluidLevelLow","telemetry.gearSelection"]);
+  assert.equal(filtered.$("field").value,"telemetry.speedKph");
+  assert.equal(details.guidefield.options.length,4); // The guide hides null-only/unrecorded measures too.
+  assert.match(details.guidetext.textContent,/Zero and false count as readings/);
+  assert.match(filtered.$("fieldcoverage").textContent,/Showing 4 of 6/);
+  filtered.$("values").value="all";filtered.$("availability").value="unavailable";filtered.filterFields();
+  assert.deepEqual(visible(),["telemetry.engineRpm","telemetry.acceleratorPercent"]);
+  filtered.$("values").value="recorded";filtered.filterFields();
+  assert.deepEqual(visible(),["telemetry.engineRpm"]); // Current unavailability does not erase historical readings.
+  filtered.$("availability").value="mixed";filtered.filterFields();assert.deepEqual(visible(),["telemetry.gearSelection"]);
+  filtered.$("availability").value="unknown";filtered.filterFields();assert.deepEqual(visible(),["telemetry.brakeFluidLevelLow"]);
+  filtered.$("values").value="empty";filtered.$("availability").value="all";filtered.filterFields();
+  assert.deepEqual(visible(),["telemetry.acceleratorPercent","telemetry.fuelLevelLiters"]);
+  assert.match(details.guidetext.textContent,/Only null values or no samples/);
+  filtered.$("values").value="all";filtered.filterFields();assert.equal(visible().length,6);
+  assert.equal(details.guidefield.options.length,7); // All also exposes never-recorded definitions.
+  filtered.$("availability").value="available";filtered.filterFields();assert.deepEqual(visible(),["telemetry.speedKph"]);
+  filtered.$("availability").value="all";filtered.$("values").value="recorded";
+  filtered.config={fields:filtered.info.fields.map(f=>f.field)};filtered.filterFields();
+  const filteredQueries=[];
+  filtered.call=async(type,query)=>{filteredQueries.push(query.field);return {field:query.field,points:[{value:0}],next_cursor:null};};
+  await filtered.loadPoints();
+  assert.deepEqual(filteredQueries,["telemetry.speedKph","telemetry.engineRpm","telemetry.brakeFluidLevelLow","telemetry.gearSelection"]);
+  filtered.$("search").value="not-a-measurement";filtered.filterFields();await filtered.loadPoints();
+  assert.equal(filtered.samples.length,0);assert.equal(filtered.$("csv").disabled,true);
+  assert.equal(filtered.loadedFields.length,0);assert.equal(filtered.data,null);
+  assert.match(filtered.message,/No matching measurements/);
+
+  // An old in-flight query must not redraw a chart after filters leave no selection.
+  const pending=card();pending.info={fields:[{field:"telemetry.speedKph",has_recorded_values:true}]};
+  let resolvePending;pending.call=()=>new Promise(resolve=>{resolvePending=resolve;});
+  const oldRequest=pending.loadPoints();pending.$("field").value="";await pending.loadPoints();
+  resolvePending({field:"telemetry.speedKph",points:[{value:1}],next_cursor:null});await oldRequest;
+  assert.equal(pending.samples.length,0);assert.equal(pending.$("csv").disabled,true);
+
   const target = card();
   const all = target.query();
   assert.equal(all.trip_id, undefined); // All-trip queries must work before selecting a trip.
@@ -114,11 +169,13 @@ async function run() {
   assert.notEqual(live.$("through").value,originalEnd); // Default full-history bounds follow new data.
   assert.equal(live.data.generation_id,"g2");
   live.$("from").value="2026-10-04T13:15";live.$("through").value="2026-10-04T13:18";
+  live.$("values").value="all";live.$("availability").value="unknown";
   await live.loadPoints();
   generation="g3";end+=86400000;
   await live.checkForUpdates();
   assert.equal(live.$("from").value,"2026-10-04T13:15");
   assert.equal(live.$("through").value,"2026-10-04T13:18"); // User ranges survive automatic refresh.
+  assert.equal(live.$("values").value,"all");assert.equal(live.$("availability").value,"unknown");
   assert.equal(live.loadingFields,false);
   assert.equal(live.loadingPoints,false);
   live.startPolling();live.startPolling();
@@ -195,6 +252,6 @@ async function run() {
   await changing.loadPoints();
   assert.equal(changing.samples[0].value,"previous-complete-selection");
   assert.match(changing.message,/History changed/);
-  console.log("Dashboard checks passed: complete automatic pagination through the final date, mixed-generation rejection, Drive refresh, preserved ranges and timer cleanup.");
+  console.log("Dashboard checks passed: null-only and catalog availability filters, empty-selection cleanup, complete pagination, generation checks, Drive refresh, preserved ranges and timer cleanup.");
 }
 run().catch(error => {console.error(error);process.exitCode = 1;});

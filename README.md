@@ -5,6 +5,11 @@ and a shared measurement guide. It requires library **0.1.1**, which must be pub
 before this wrapper is distributed. Nothing has been published by this source change.
 Older exports need no new fields. See [availability and measurement meaning](docs/MEASUREMENT_AVAILABILITY.md).
 
+The prepared dashboard update hides null-only metrics by default. **Recorded values**
+can show all or only empty metrics; **Vehicle availability** filters the latest
+catalog's signal statuses. Both filters apply to the measurement picker, guide and
+dashboard card. Zero, false and valid older readings remain visible.
+
 <img src="custom_components/aaos_drive/brand/icon@2x.png" width="96" height="96" alt="Official AAOS Logging icon">
 
 A read-only Home Assistant integration for **all recorded AAOS Logging vehicle data over time**, imported from the user's Google Drive.
@@ -82,7 +87,7 @@ HACS installs and updates the integration files. Each user still configures thei
 6. Allow the first full history import to finish. Large datasets need more time and local disk space.
 7. Open **AAOS history** in the sidebar. Each vehicle dataset can be configured separately.
 
-Existing installations keep their configuration, imported history and measured-sensor unique IDs. Home Assistant needs access to PyPI on first startup to install the pinned library dependency. Restarting after upgrading automatically removes the integration's obsolete month/trip/dataset/specification sensor entries from the entity registry. Dashboards referencing those removed summaries need updating. Sensor names use **Telemetry**, **Route** and **Weather**; custom names on retained entities are preserved. Update an existing dashboard resource URL to `/aaos_drive/history.js?v=0.5.0` and refresh the browser.
+Existing installations keep their configuration, imported history and measured-sensor unique IDs. Home Assistant needs access to PyPI on first startup to install the pinned library dependency. Restarting after upgrading automatically removes the integration's obsolete month/trip/dataset/specification sensor entries from the entity registry. Dashboards referencing those removed summaries need updating. Sensor names use **Telemetry**, **Route** and **Weather**; custom names on retained entities are preserved. For the prepared 0.5.1 update, use dashboard resource URL `/aaos_drive/history.js?v=0.5.1` and refresh the browser.
 
 Upgrading to 0.4.1 applies the empty-sensor visibility default once to existing AAOS measurement entities, using all locally imported history even when Drive has not changed. Existing user-hidden entities are left hidden. Later manual show/hide choices are preserved across refreshes and restarts. Buttons, diagnostic entities and the position tracker are unaffected.
 

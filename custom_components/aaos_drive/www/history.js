@@ -32,15 +32,17 @@ class AAOSHistory extends HTMLElement {
   build(){
     this.built=true;
     this.shadowRoot.innerHTML=`<style>${STYLE}</style><main>
-      <header class="brand-header"><img class="brand-icon" src="/aaos_drive/icon.png?v=0.5.0" width="56" height="56" alt="AAOS Logging"><div><h1>AAOS trip dashboard</h1><p>Choose a trip or date range to chart each recorded car sensor at its original timestamp.</p></div></header>
+      <header class="brand-header"><img class="brand-icon" src="/aaos_drive/icon.png?v=0.5.1" width="56" height="56" alt="AAOS Logging"><div><h1>AAOS trip dashboard</h1><p>Choose a trip or date range to chart each recorded car sensor at its original timestamp.</p></div></header>
       <div class="controls"><label>Vehicle<select id="vehicle"></select></label>
       <label>Trip<select id="trip"><option value="">All trips in the period</option></select></label><button id="older" hidden>Load older trips</button>
       <label class="field">Find a sensor or measurement<input id="search" type="search" placeholder="Speed, battery, brakes, weather…"><select id="field"></select></label>
+      <label>Recorded values<select id="values"><option value="recorded">With recorded values</option><option value="all">All metrics (include null-only)</option><option value="empty">Only null / no readings</option></select></label>
+      <label>Vehicle availability<select id="availability"><option value="all">All catalog statuses</option><option value="available">Available signals</option><option value="unavailable">Unavailable signals</option><option value="mixed">Mixed signal statuses</option><option value="unknown">Not checked / unknown</option></select></label>
       <label>From<input id="from" type="datetime-local"></label><label>Through<input id="through" type="datetime-local"></label>
       <button id="show">Show history</button><button id="reload">Refresh Drive data</button></div>
-      <p id="coverage"></p><p id="syncinfo"></p><p id="sourceinfo"><a id="drivefolder" target="_blank" rel="noopener noreferrer" hidden>Open the configured Drive folder</a><span id="sourcecount"></span></p><p id="tripinfo"></p>
+      <p id="coverage"></p><p id="fieldcoverage"></p><p id="syncinfo"></p><p id="sourceinfo"><a id="drivefolder" target="_blank" rel="noopener noreferrer" hidden>Open the configured Drive folder</a><span id="sourcecount"></span></p><p id="tripinfo"></p>
       <details><summary>Data availability &amp; meaning</summary><p id="diagnosticnote"></p>
-      <label>Explore all measurements, including missing signals<select id="guidefield"></select></label>
+      <label>Measurement details (current filters)<select id="guidefield"></select></label>
       <pre id="guidetext" style="white-space:pre-wrap;font:inherit;line-height:1.5"></pre></details>
       <div id="message" class="message" role="status" aria-live="polite"></div>
       <div class="chart"><strong id="title"></strong><svg viewBox="0 0 1000 310" role="img" aria-label="Recorded measurements over time"></svg><p id="chartnote"></p></div>
@@ -49,7 +51,8 @@ class AAOSHistory extends HTMLElement {
       <div class="footer"><button id="more" hidden disabled>Load more samples</button><button id="csv" disabled>Export full selected history (CSV)</button><span id="count"></span></div>
     </main>`;
     this.$("vehicle").onchange=()=>this.loadFields();
-    this.$("search").oninput=()=>this.filterFields();
+    this.$("search").oninput=()=>{const previous=this.$("field").value;this.filterFields();if(previous!==this.$("field").value)this.loadPoints();};
+    for(const id of ["values","availability"])this.$(id).onchange=()=>{this.filterFields();this.loadPoints();};
     this.$("trip").onchange=()=>this.chooseTrip();
     this.$("older").onclick=()=>this.loadTrips(true).catch(e=>this.status(e.message));
     this.$("show").onclick=async()=>{try{await this.loadTrips();await this.loadPoints();}catch(e){this.status(e.message||"Could not load this selection.");}};
@@ -64,6 +67,7 @@ class AAOSHistory extends HTMLElement {
     const select=this.$("guidefield");if(!select)return;
     const selected=select.value;select.replaceChildren();
     for(const item of [...(this.info.measurement_guide||[])].sort((a,b)=>a.title.localeCompare(b.title))){
+      if(!this.matchesAvailabilityFilters(item.key))continue;
       const option=document.createElement("option");option.value=item.key;option.textContent=item.title;select.append(option);
     }
     this.$("diagnosticnote").textContent=this.info.availability_diagnostics_message||"Availability and permission diagnostics are not available for this dataset.";
@@ -71,15 +75,18 @@ class AAOSHistory extends HTMLElement {
   }
   selectGuide(key){
     const select=this.$("guidefield");if(!select)return;
-    if((this.info?.measurement_guide||[]).some(item=>item.key===key))select.value=key;
+    if([...select.options].some(option=>option.value===key))select.value=key;
     this.showGuide();
   }
   showGuide(){
     const select=this.$("guidefield"),text=this.$("guidetext");if(!select||!text)return;
     const item=(this.info?.measurement_guide||[]).find(row=>row.key===select.value);
-    if(!item){text.textContent="Measurement guide not provided by this integration version. Recorded data remains usable.";return;}
+    if(!item){text.textContent=this.info?.measurement_guide?.length?"No measurements match these filters. Choose All metrics and All catalog statuses to explore missing signals.":"Measurement guide not provided by this integration version. Recorded data remains usable.";return;}
     const date=value=>value?new Date(value).toLocaleString():"Not recorded";
-    const lines=["WHAT IT MEANS",item.meaning,"","SOURCE AND UNITS",`${item.source} · ${item.unit}`];
+    const recorded=this.hasRecordedValues(item.key);
+    const lines=["WHAT IT MEANS",item.meaning,"","SOURCE AND UNITS",`${item.source} · ${item.unit}`,
+      "","RECORDED VALUES",recorded===null?"Recorded-value coverage is not provided by this backend version.":recorded?"Has non-null readings in the imported history. Zero and false count as readings.":"Only null values or no samples in the imported history.",
+      "","CATALOG AVAILABILITY",this.catalogAvailability(item.key)];
     if(item.inputs.length)lines.push("","INPUTS AND POSSIBLE FALLBACKS",...item.inputs.map(key=>(this.info.measurement_guide.find(row=>row.key===key)?.title)||key));
     lines.push("","LATEST VEHICLE CHECK",item.diagnostic_message);
     if(item.diagnostic_observed_at)lines.push(`Snapshot: ${date(item.diagnostic_observed_at)}`);
@@ -244,10 +251,37 @@ class AAOSHistory extends HTMLElement {
     const query=this.$("search").value.toLowerCase();
     this.$("field").replaceChildren();
     for(const f of this.info?.fields||[]){
+      if(!this.matchesAvailabilityFilters(f.field))continue;
       if(!(f.name+" "+f.field).toLowerCase().includes(query))continue;
       const o=document.createElement("option");o.value=f.field;o.textContent=f.name+(f.unit?` (${f.unit})`:"");o.title=f.field;this.$("field").append(o);
     }
     if([...this.$("field").options].some(o=>o.value===selected))this.$("field").value=selected;
+    const count=this.$("fieldcoverage");
+    if(count)count.textContent=`Showing ${this.$("field").options.length} of ${this.info?.fields?.length||0} chart metrics. Recorded values checks all imported history; catalog availability is the latest vehicle check, not a trip's past status.`;
+    this.loadGuide();this.selectGuide(this.$("field").value);
+  }
+  hasRecordedValues(key){
+    const field=this.info?.fields?.find(item=>item.field===key);
+    if(typeof field?.has_recorded_values==="boolean")return field.has_recorded_values;
+    return Array.isArray(this.info?.recorded_fields)?this.info.recorded_fields.includes(key):null;
+  }
+  catalogAvailability(key){
+    const signals=this.info?.measurement_guide?.find(item=>item.key===key)?.availability||[];
+    const states=new Set(signals.map(signal=>["NOT_CHECKED","NO_OBSERVATION"].includes(signal.status)?"unknown":signal.status==="AVAILABLE"?"available":signal.status?"unavailable":"unknown"));
+    return states.size>1?"mixed":states.values().next().value||"unknown";
+  }
+  matchesAvailabilityFilters(key){
+    const values=this.$("values")?.value||"recorded",recorded=this.hasRecordedValues(key);
+    if(values==="recorded"&&recorded===false||values==="empty"&&recorded!==false)return false;
+    const availability=this.$("availability")?.value||"all";
+    return availability==="all"||this.catalogAvailability(key)===availability;
+  }
+  clearSelection(){
+    this.request++;this.loadingPoints=false;this.samples=[];this.series={};this.loadedFields=[];
+    this.data=null;this.cursor=null;this.moreAvailable=false;this.loadedQuery=null;
+    this.$("csv").disabled=true;this.$("more").disabled=true;this.$("more").hidden=true;
+    for(const id of ["graphs","title","chartnote","count"])this.$(id)?.replaceChildren();
+    this.shadowRoot?.querySelector("tbody")?.replaceChildren();this.shadowRoot?.querySelector("svg")?.replaceChildren();
   }
   query(){
     const result={config_entry_id:this.$("vehicle").value,field:this.$("field").value,limit:2000};
@@ -265,13 +299,13 @@ class AAOSHistory extends HTMLElement {
     if(append&&!this.moreAvailable)return;
     const query=append?this.loadedQuery:this.query();
     if(!append&&!query.trip_id)this.periodRange={from:this.$("from").value,through:this.$("through").value};
-    if(!query.field){this.status("No matching field. Clear the search or choose a different vehicle.");return;}
+    if(!query.field){this.clearSelection();this.status("No matching measurements. Change the search or filters; choose All metrics to include null-only fields.");return;}
     const serial=++this.request;
     this.loadingPoints=true;
     this.pointsRequest=serial;
     this.status("Loading recorded samples…");this.$("more").disabled=true;this.$("csv").disabled=true;
     try{
-      const fields=append?this.loadedFields:[...new Set([query.field,...(this.config?.fields||[])])].filter(f=>this.info.fields.some(info=>info.field===f));
+      const fields=append?this.loadedFields:[...new Set([query.field,...(this.config?.fields||[])])].filter(f=>this.info.fields.some(info=>info.field===f)&&this.matchesAvailabilityFilters(f));
       const nextPage=async(field,previous)=>{
         if(previous&&!previous.next_cursor)return previous;
         const page=await this.call("aaos_drive/history/points",{...query,field,...(previous?{cursor:previous.next_cursor}:{})});

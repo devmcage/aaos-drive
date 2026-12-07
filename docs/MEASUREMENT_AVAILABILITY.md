@@ -10,8 +10,47 @@ do not publish either package.
   or Not provided, with the latest synchronized check time. This is not live car state.
 - Sensor attributes explain measurement meaning, source, units, input evidence,
   observed property/area statuses and downstream effects.
-- In **AAOS trip dashboard**, expand **Data availability & meaning**. Its selector
-  includes missing signals and trip/derived measures, not just chartable fields.
+- In **AAOS trip dashboard**, use **Recorded values** and **Vehicle availability**
+  to filter both the chart picker and **Data availability & meaning**. The guide
+  also explains trip and derived measurements.
+
+## Dashboard filters
+
+**Recorded values** defaults to **With recorded values**. It hides fields that
+have only null samples or have never been recorded. It checks the complete
+imported history, not just the selected trip/date range. Zero, false, enum codes
+and non-null text remain readings; an older valid value keeps a field visible
+even when the newest sample is null.
+
+Select **All metrics (include null-only)** to explore missing measurements and
+their explanations, or **Only null / no readings** to inspect just empty fields.
+The same default applies to the sidebar dashboard and the optional dashboard card,
+including additional fields configured on a card. Filters do not delete stored
+samples, remove entities or change calculations. Original null samples remain in
+charts' source data, the table and CSV. Filter choices survive a Drive refresh.
+
+**Vehicle availability** defaults to **All catalog statuses**, independently of
+recorded-value coverage. Its other options use the latest synchronized catalog's
+property/area observations:
+
+| Filter | Meaning |
+| --- | --- |
+| Available signals | All mapped diagnostic signals report AVAILABLE. |
+| Unavailable signals | All mapped signals report an unavailable/error/access status. The guide retains each reported reason. |
+| Mixed signal statuses | The mapped inputs have different availability categories, including partial unchecked inputs. |
+| Not checked / unknown | Diagnostics are missing, have no mapped signals, or all mapped inputs lack a checked observation. |
+
+These are signal checks, not a guarantee that a derived measurement can be
+calculated. Inputs can include alternative sources. Missing diagnostics do not
+mean a sensor is unsupported. A current unavailable observation does not erase
+valid older readings, so it is only excluded when you choose a catalog filter.
+If no chart metrics match, the dashboard clears the previous charts and export
+selection and explains how to change the filters.
+
+For standalone users, `HistoryStore.overview()` and `client.history_fields()`
+return `has_recorded_values` on each field and a complete `recorded_fields` list.
+Coverage includes only committed history and retained catalog/index snapshots.
+The existing full list of fields and all original samples remain available.
 
 Null means unknown, not zero. Missing RPM is not engine-off. A missing fuel-consumption
 signal can prevent moving-fuel estimates even when tank level works. Engine activity

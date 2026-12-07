@@ -273,8 +273,14 @@ class HistoryStore:
             row = db.execute(f"SELECT MIN(at),MAX(at),COUNT(*) FROM records r WHERE {VISIBLE}").fetchone()
             count = db.execute("SELECT COUNT(*) FROM trips WHERE sha IN (SELECT sha FROM active)").fetchone()[0]
             fields = [series_info(row[0]) for row in db.execute("SELECT DISTINCT field FROM fields WHERE sha IN (SELECT sha FROM active) OR sha IN (SELECT sha FROM snapshots) ORDER BY field")]
+            recorded = {f"{kind}.{key}" for kind, key in db.execute(f"""
+                SELECT DISTINCT r.kind,j.key FROM records r,json_each(r.data) j
+                WHERE ({VISIBLE}) AND j.type != 'null'""")}
+            for field in fields:
+                field["has_recorded_values"] = field["field"] in recorded
             return {"generation_id": self.meta(db, "generation_id"), "start": row[0], "end": row[1],
                     "trip_count": count, "record_count": row[2], "fields": fields,
+                    "recorded_fields": sorted(recorded),
                     "statistics_pending": self.meta(db, "statistics_pending", False)}
 
     def points(self, field, start=None, end=None, limit=2000, cursor=None, trip_id=None):

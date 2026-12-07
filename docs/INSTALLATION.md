@@ -236,11 +236,18 @@ Month-specific summaries, trip-summary entities and static specification entitie
 
 The table displays up to the last 500 loaded primary-field records. That display limit does not remove samples from storage or the full export.
 
+In the prepared 0.5.1 update, **Recorded values** defaults to **With recorded values**,
+hiding metrics that have never had a non-null reading in the full imported history.
+Use **All metrics (include null-only)** or **Only null / no readings** to inspect
+missing measurements. **Vehicle availability** separately filters the latest
+catalog check by available, unavailable, mixed or unknown signals. Both controls
+also filter the measurement guide. See [availability filter details](MEASUREMENT_AVAILABILITY.md#dashboard-filters).
+
 ### Add a trip dashboard card
 
 The sidebar works immediately after installation. For a dashboard card:
 
-1. Add `/aaos_drive/history.js?v=0.5.0` as a dashboard resource of type **JavaScript module**. In the dashboard resources screen, use **Add resource**; enable Advanced mode in your profile if the resource settings are not visible.
+1. For the prepared 0.5.1 update, add `/aaos_drive/history.js?v=0.5.1` as a dashboard resource of type **JavaScript module**. In the dashboard resources screen, use **Add resource**; enable Advanced mode in your profile if the resource settings are not visible.
 2. Edit your dashboard, add a **Manual** card, and paste:
 
    ```yaml

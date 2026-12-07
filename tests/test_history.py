@@ -51,6 +51,33 @@ class HistoryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.store.points("month.2026-09.energyKwh")["points"][0]["value"], -0.01)
         self.assertEqual(self.store.points("index.week:2026-W40.distanceKm")["points"][0]["value"], 1.2)
 
+    async def test_overview_distinguishes_null_only_fields_from_zero_false_and_metadata(self):
+        info = self.store.overview()
+        fields = {field["field"]: field for field in info["fields"]}
+        for key in ("telemetry.speedKph", "telemetry.chargePortConnected", "telemetry.gearSelection",
+                    "trip.distanceKm", "route.latitude", "weather.temperatureC", "vehicle.identity.make"):
+            self.assertTrue(fields[key]["has_recorded_values"], key)
+            self.assertIn(key, info["recorded_fields"])
+        self.assertFalse(fields["telemetry.chargePortOpen"]["has_recorded_values"])
+        self.assertNotIn("telemetry.chargePortOpen", info["recorded_fields"])
+        self.assertEqual([p["value"] for p in self.store.points("telemetry.chargePortOpen")["points"]], [None, None])
+
+    async def test_overview_keeps_older_readings_but_ignores_uncommitted_artifacts(self):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO records(sha,kind,position,at,data) VALUES (?,?,?,?,?)",
+                       ("not-active", "telemetry", 0, 0, json.dumps({"acceleratorPercent": 10})))
+        def has_values():
+            return next(field["has_recorded_values"] for field in self.store.overview()["fields"]
+                        if field["field"] == "telemetry.acceleratorPercent")
+        self.assertFalse(has_values())
+        with self.store.connect() as db:
+            record_id, data = db.execute("SELECT id,data FROM records WHERE kind='telemetry' AND sha IN (SELECT sha FROM active) ORDER BY at LIMIT 1").fetchone()
+            values = json.loads(data)
+            values["acceleratorPercent"] = 0
+            db.execute("UPDATE records SET data=? WHERE id=?", (json.dumps(values), record_id))
+        self.assertTrue(has_values())
+        self.assertEqual([p["value"] for p in self.store.points("telemetry.acceleratorPercent")["points"]], [0, None])
+
     async def test_range_and_cursor_do_not_lose_points(self):
         first = self.store.points("route.latitude",limit=1)
         collected = first["points"][:]
